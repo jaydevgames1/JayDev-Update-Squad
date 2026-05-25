@@ -1,35 +1,52 @@
-'use client';
-import { useState, useEffect, useRef, useCallback } from 'react';
+"use client";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 export default function CampaignManager() {
   // ── Credentials ──
-  const [apiKey, setApiKey] = useState('');
-  const [jwtSecret, setJwtSecret] = useState('');
+  const [apiKey, setApiKey] = useState("");
+  const [jwtSecret, setJwtSecret] = useState("");
   const [showApiKey, setShowApiKey] = useState(false);
   const [showJwtSecret, setShowJwtSecret] = useState(false);
 
-  // ── Audiences & Contacts ──
-  const [audiences, setAudiences] = useState([]);
-  const [selectedAudience, setSelectedAudience] = useState('');
+  // ── Contacts ──
   const [contacts, setContacts] = useState([]);
   const [selectedContacts, setSelectedContacts] = useState(new Set());
 
   // ── Templates ──
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
-  const [htmlContent, setHtmlContent] = useState('');
-  const [viewMode, setViewMode] = useState('preview'); // 'preview' | 'html'
+  const [htmlContent, setHtmlContent] = useState("");
+  const [viewMode, setViewMode] = useState("preview"); // 'preview' | 'html'
 
   // ── Email Config ──
-  const [emailSubject, setEmailSubject] = useState('Big News is Here! – JayDev Games');
+  const [emailSubject, setEmailSubject] = useState(
+    "Big News is Here! – JayDev Games",
+  );
 
   // ── Campaign State ──
-  const [campaignStatus, setCampaignStatus] = useState('idle'); // idle | running | paused | finished | terminated
-  const [campaignStats, setCampaignStats] = useState({ total: 0, sent: 0, failed: 0, current: 0 });
-  const [logs, setLogs] = useState([{ type: 'info', text: '[SYSTEM] Console active. Ready for campaign...' }]);
+  const [campaignStatus, setCampaignStatus] = useState("idle"); // idle | running | paused | finished | terminated
+  const [campaignStats, setCampaignStats] = useState({
+    total: 0,
+    sent: 0,
+    failed: 0,
+    current: 0,
+  });
+  const [logs, setLogs] = useState([
+    { type: "info", text: "[SYSTEM] Console active. Ready for campaign..." },
+  ]);
 
   // ── Refs ──
-  const campaignRef = useRef({ running: false, paused: false, queue: [], idx: 0, stats: {}, subject: '', html: '', apiKey: '', jwtSecret: '' });
+  const campaignRef = useRef({
+    running: false,
+    paused: false,
+    queue: [],
+    idx: 0,
+    stats: {},
+    subject: "",
+    html: "",
+    apiKey: "",
+    jwtSecret: "",
+  });
   const timerRef = useRef(null);
   const logsEndRef = useRef(null);
   const processNextRef = useRef(null);
@@ -38,38 +55,56 @@ export default function CampaignManager() {
   const lineNumbersRef = useRef(null);
 
   // ── Logger ──
-  const log = useCallback((text, type = 'info') => {
+  const log = useCallback((text, type = "info") => {
     const time = new Date().toLocaleTimeString();
-    setLogs(prev => [...prev, { type, text: `[${time}] ${text}` }]);
+    setLogs((prev) => [...prev, { type, text: `[${time}] ${text}` }]);
   }, []);
 
   // Auto-scroll terminal
   useEffect(() => {
-    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    logsEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [logs]);
 
   // ── Load from localStorage & fetch templates ──
   useEffect(() => {
-    setApiKey(localStorage.getItem('jd-api-key') || '');
-    setJwtSecret(localStorage.getItem('jd-jwt-secret') || '');
-    setEmailSubject(localStorage.getItem('jd-subject') || 'Big News is Here! – JayDev Games');
+    setApiKey(localStorage.getItem("jd-api-key") || "");
+    setJwtSecret(localStorage.getItem("jd-jwt-secret") || "");
+    setEmailSubject(
+      localStorage.getItem("jd-subject") || "Big News is Here! – JayDev Games",
+    );
 
-    fetch('/api/templates')
-      .then(r => r.json())
-      .then(d => setTemplates(d.templates || []));
+    fetch("/api/templates")
+      .then((r) => r.json())
+      .then((d) => setTemplates(d.templates || []));
   }, []);
 
   // ── Persist ──
-  const saveApiKey = v => { setApiKey(v); localStorage.setItem('jd-api-key', v); };
-  const saveJwtSecret = v => { setJwtSecret(v); localStorage.setItem('jd-jwt-secret', v); };
-  const saveSubject = v => { setEmailSubject(v); localStorage.setItem('jd-subject', v); };
+  const saveApiKey = (v) => {
+    setApiKey(v);
+    localStorage.setItem("jd-api-key", v);
+  };
+  const saveJwtSecret = (v) => {
+    setJwtSecret(v);
+    localStorage.setItem("jd-jwt-secret", v);
+  };
+  const saveSubject = (v) => {
+    setEmailSubject(v);
+    localStorage.setItem("jd-subject", v);
+  };
 
   // ── Preview iframe update ──
   useEffect(() => {
-    if (viewMode === 'preview' && iframeRef.current && htmlContent) {
-      const doc = iframeRef.current.contentDocument || iframeRef.current.contentWindow.document;
+    if (viewMode === "preview" && iframeRef.current && htmlContent) {
+      const doc =
+        iframeRef.current.contentDocument ||
+        iframeRef.current.contentWindow.document;
       doc.open();
-      doc.write(htmlContent.replace(/\{\{UNSUBSCRIBE_URL\}\}/g, 'https://jaydev.games/unsubscribe?token=PREVIEW'));
+      doc.write(
+        htmlContent.replace(
+          /\{\{UNSUBSCRIBE_URL\}\}/g,
+          "https://jaydev.games/unsubscribe?token=PREVIEW",
+        ),
+      );
       doc.close();
     }
   }, [viewMode, htmlContent]);
@@ -82,75 +117,61 @@ export default function CampaignManager() {
       const data = await res.json();
       if (data.html) {
         setHtmlContent(data.html);
-        setViewMode('preview');
-        log(`Template ${id} loaded.`, 'success');
+        setViewMode("preview");
+        log(`Template ${id} loaded.`, "success");
       }
     } catch (err) {
-      log(`Failed to load template: ${err.message}`, 'error');
+      log(`Failed to load template: ${err.message}`, "error");
     }
   };
 
-  // ── Fetch Audiences ──
-  const fetchAudiences = async () => {
-    if (!apiKey) { alert('Enter your Resend API Key first!'); return; }
-    log('Fetching audiences from Resend...');
-    try {
-      const res = await fetch('/api/resend/audiences', {
-        headers: { 'x-api-key': apiKey },
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || JSON.stringify(data));
-
-      if (!data.data || data.data.length === 0) {
-        log('No audiences found. Loading demo contacts.', 'warning');
-        loadDemoContacts();
-        return;
-      }
-
-      setAudiences(data.data);
-      setSelectedAudience(data.data[0].id);
-      log(`Fetched ${data.data.length} audience(s).`, 'success');
-      fetchContacts(data.data[0].id);
-    } catch (err) {
-      log(`Audience fetch failed: ${err.message}`, 'error');
+  const fetchContacts = async () => {
+    if (!apiKey) {
+      alert("Enter your Resend API Key first!");
+      return;
     }
-  };
-
-  const fetchContacts = async (audienceId) => {
-    if (!audienceId) return;
-    if (!apiKey) { alert('Enter your Resend API Key first!'); return; }
-    log(`Fetching contacts for audience ${audienceId}...`);
+    log("Fetching global contacts from Resend...");
     try {
-      const res = await fetch(`/api/resend/contacts/${audienceId}`, {
-        headers: { 'x-api-key': apiKey },
+      const res = await fetch("/api/resend/contacts", {
+        headers: { "x-api-key": apiKey },
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || JSON.stringify(data));
 
       const list = data.data || [];
+      if (list.length === 0) {
+        log("No contacts found. Loading demo contacts.", "warning");
+        loadDemoContacts();
+        return;
+      }
+
       setContacts(list);
-      setSelectedContacts(new Set(list.filter(c => !c.unsubscribed).map(c => c.email)));
-      log(`Loaded ${list.length} contact(s).`, 'success');
+      setSelectedContacts(
+        new Set(list.filter((c) => !c.unsubscribed).map((c) => c.email)),
+      );
+      log(`Loaded ${list.length} contact(s).`, "success");
     } catch (err) {
-      log(`Contacts fetch failed: ${err.message}`, 'error');
+      log(`Contacts fetch failed: ${err.message}`, "error");
     }
   };
 
   const loadDemoContacts = () => {
     const demo = [
-      { id: '1', email: 'tester.jaydev@gmail.com', unsubscribed: false },
-      { id: '2', email: 'gamer.legend@outlook.com', unsubscribed: false },
-      { id: '3', email: 'opted.out.guy@domain.com', unsubscribed: true },
-      { id: '4', email: 'indie.developer@protonmail.com', unsubscribed: false },
+      { id: "1", email: "tester.jaydev@gmail.com", unsubscribed: false },
+      { id: "2", email: "gamer.legend@outlook.com", unsubscribed: false },
+      { id: "3", email: "opted.out.guy@domain.com", unsubscribed: true },
+      { id: "4", email: "indie.developer@protonmail.com", unsubscribed: false },
     ];
     setContacts(demo);
-    setSelectedContacts(new Set(demo.filter(c => !c.unsubscribed).map(c => c.email)));
-    log('Demo contacts loaded.', 'info');
+    setSelectedContacts(
+      new Set(demo.filter((c) => !c.unsubscribed).map((c) => c.email)),
+    );
+    log("Demo contacts loaded.", "info");
   };
 
   const toggleContact = (email, disabled) => {
     if (disabled) return;
-    setSelectedContacts(prev => {
+    setSelectedContacts((prev) => {
       const next = new Set(prev);
       if (next.has(email)) next.delete(email);
       else next.add(email);
@@ -159,7 +180,10 @@ export default function CampaignManager() {
   };
 
   const toggleAll = (checked) => {
-    if (checked) setSelectedContacts(new Set(contacts.filter(c => !c.unsubscribed).map(c => c.email)));
+    if (checked)
+      setSelectedContacts(
+        new Set(contacts.filter((c) => !c.unsubscribed).map((c) => c.email)),
+      );
     else setSelectedContacts(new Set());
   };
 
@@ -170,8 +194,11 @@ export default function CampaignManager() {
 
     if (c.idx >= c.queue.length) {
       c.running = false;
-      setCampaignStatus('finished');
-      log(`[COMPLETE] Done! Sent: ${c.stats.sent} | Failed: ${c.stats.failed}`, 'success');
+      setCampaignStatus("finished");
+      log(
+        `[COMPLETE] Done! Sent: ${c.stats.sent} | Failed: ${c.stats.failed}`,
+        "success",
+      );
       return;
     }
 
@@ -179,9 +206,9 @@ export default function CampaignManager() {
     log(`[${c.idx + 1}/${c.queue.length}] Sending to ${email}...`);
 
     try {
-      const res = await fetch('/api/resend/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/resend/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
           subject: c.subject,
@@ -192,18 +219,24 @@ export default function CampaignManager() {
       });
       const data = await res.json();
       if (!res.ok) {
-        const msg = data.error?.message || data.error?.name || JSON.stringify(data.error);
+        const msg =
+          data.error?.message || data.error?.name || JSON.stringify(data.error);
         throw new Error(`HTTP ${res.status} — ${msg}`);
       }
       c.stats.sent++;
-      log(`[SUCCESS] Sent to ${email} (ID: ${data.id})`, 'success');
+      log(`[SUCCESS] Sent to ${email} (ID: ${data.id})`, "success");
     } catch (err) {
       c.stats.failed++;
-      log(`[FAILED] ${email}: ${err.message}`, 'error');
+      log(`[FAILED] ${email}: ${err.message}`, "error");
     }
 
     c.idx++;
-    setCampaignStats({ total: c.queue.length, sent: c.stats.sent, failed: c.stats.failed, current: c.idx });
+    setCampaignStats({
+      total: c.queue.length,
+      sent: c.stats.sent,
+      failed: c.stats.failed,
+      current: c.idx,
+    });
     timerRef.current = setTimeout(() => processNextRef.current(), 600);
   }, [log]);
 
@@ -211,25 +244,44 @@ export default function CampaignManager() {
 
   const startCampaign = async () => {
     // Resume if paused
-    if (campaignStatus === 'paused') {
+    if (campaignStatus === "paused") {
       campaignRef.current.paused = false;
-      setCampaignStatus('running');
-      log('Campaign resumed.', 'success');
+      setCampaignStatus("running");
+      log("Campaign resumed.", "success");
       processNextRef.current();
       return;
     }
 
     const queue = Array.from(selectedContacts);
-    if (queue.length === 0) { alert('Select at least one recipient!'); return; }
-    if (!apiKey) { alert('Enter your Resend API Key!'); return; }
-    if (!htmlContent) { alert('Load a template first!'); return; }
-    if (!emailSubject.trim()) { alert('Enter an email subject!'); return; }
+    if (queue.length === 0) {
+      alert("Select at least one recipient!");
+      return;
+    }
+    if (!apiKey) {
+      alert("Enter your Resend API Key!");
+      return;
+    }
+    if (!htmlContent) {
+      alert("Load a template first!");
+      return;
+    }
+    if (!emailSubject.trim()) {
+      alert("Enter an email subject!");
+      return;
+    }
 
-    if (!confirm(`Send to ${queue.length} recipient(s)?\n\nRate: ~1.6 emails/sec (600ms gap)\n\nProceed?`)) return;
+    if (
+      !confirm(
+        `Send to ${queue.length} recipient(s)?\n\nRate: ~1.6 emails/sec (600ms gap)\n\nProceed?`,
+      )
+    )
+      return;
 
     campaignRef.current = {
-      running: true, paused: false,
-      queue, idx: 0,
+      running: true,
+      paused: false,
+      queue,
+      idx: 0,
       stats: { total: queue.length, sent: 0, failed: 0 },
       subject: emailSubject,
       html: htmlContent,
@@ -237,45 +289,59 @@ export default function CampaignManager() {
       jwtSecret,
     };
 
-    setCampaignStatus('running');
+    setCampaignStatus("running");
     setCampaignStats({ total: queue.length, sent: 0, failed: 0, current: 0 });
-    log(`[START] Initiating campaign to ${queue.length} player(s)...`, 'success');
+    log(
+      `[START] Initiating campaign to ${queue.length} player(s)...`,
+      "success",
+    );
     processNextRef.current();
   };
 
   const pauseCampaign = () => {
     campaignRef.current.paused = true;
     clearTimeout(timerRef.current);
-    setCampaignStatus('paused');
-    log('[PAUSE] Campaign paused safely.', 'warning');
+    setCampaignStatus("paused");
+    log("[PAUSE] Campaign paused safely.", "warning");
   };
 
   const cancelCampaign = () => {
-    if (!confirm('Terminate campaign? Sent emails cannot be recalled.')) return;
+    if (!confirm("Terminate campaign? Sent emails cannot be recalled.")) return;
     campaignRef.current.running = false;
     clearTimeout(timerRef.current);
-    setCampaignStatus('terminated');
-    log('[CANCEL] Campaign terminated by user.', 'error');
+    setCampaignStatus("terminated");
+    log("[CANCEL] Campaign terminated by user.", "error");
   };
 
   // ── Derived ──
-  const progress = campaignStats.total > 0 ? Math.round((campaignStats.current / campaignStats.total) * 100) : 0;
-  const activeCount = contacts.filter(c => !c.unsubscribed).length;
-  const allChecked = contacts.length > 0 && selectedContacts.size === activeCount;
+  const progress =
+    campaignStats.total > 0
+      ? Math.round((campaignStats.current / campaignStats.total) * 100)
+      : 0;
+  const activeCount = contacts.filter((c) => !c.unsubscribed).length;
+  const allChecked =
+    contacts.length > 0 && selectedContacts.size === activeCount;
 
-  const statusBadgeClass = {
-    idle: 'badge pink', running: 'badge lime', paused: 'badge blue',
-    finished: 'badge lime', terminated: 'badge red',
-  }[campaignStatus] || 'badge pink';
+  const statusBadgeClass =
+    {
+      idle: "badge pink",
+      running: "badge lime",
+      paused: "badge blue",
+      finished: "badge lime",
+      terminated: "badge red",
+    }[campaignStatus] || "badge pink";
 
-  const statusLabel = {
-    idle: 'Idle', running: 'Sending', paused: 'Paused',
-    finished: 'Finished', terminated: 'Terminated',
-  }[campaignStatus] || 'Idle';
+  const statusLabel =
+    {
+      idle: "Idle",
+      running: "Sending",
+      paused: "Paused",
+      finished: "Finished",
+      terminated: "Terminated",
+    }[campaignStatus] || "Idle";
 
   return (
     <div className="app-container">
-
       {/* ── HEADER ── */}
       <header>
         <div className="logo-container">
@@ -286,10 +352,8 @@ export default function CampaignManager() {
       </header>
 
       <div className="grid-main">
-
         {/* ── LEFT PANEL ── */}
         <div>
-
           {/* 1. CREDENTIALS */}
           <div className="neobrutal-card">
             <div className="section-title">
@@ -301,14 +365,20 @@ export default function CampaignManager() {
               <label>Resend API Key</label>
               <div className="input-wrapper">
                 <input
-                  type={showApiKey ? 'text' : 'password'}
+                  type={showApiKey ? "text" : "password"}
                   value={apiKey}
-                  onChange={e => saveApiKey(e.target.value)}
+                  onChange={(e) => saveApiKey(e.target.value)}
                   placeholder="re_xxxxxxxxxxxxxxxxxxxxxx"
                 />
-                <button className="input-toggle-btn" onClick={() => setShowApiKey(v => !v)}>
-                  <span className="material-symbols-sharp" style={{ fontSize: '20px' }}>
-                    {showApiKey ? 'visibility_off' : 'visibility'}
+                <button
+                  className="input-toggle-btn"
+                  onClick={() => setShowApiKey((v) => !v)}
+                >
+                  <span
+                    className="material-symbols-sharp"
+                    style={{ fontSize: "20px" }}
+                  >
+                    {showApiKey ? "visibility_off" : "visibility"}
                   </span>
                 </button>
               </div>
@@ -318,49 +388,54 @@ export default function CampaignManager() {
               <label>JWT Secret (for Unsubscribe Signing)</label>
               <div className="input-wrapper">
                 <input
-                  type={showJwtSecret ? 'text' : 'password'}
+                  type={showJwtSecret ? "text" : "password"}
                   value={jwtSecret}
-                  onChange={e => saveJwtSecret(e.target.value)}
+                  onChange={(e) => saveJwtSecret(e.target.value)}
                   placeholder="Your JWT Secret Key"
                 />
-                <button className="input-toggle-btn" onClick={() => setShowJwtSecret(v => !v)}>
-                  <span className="material-symbols-sharp" style={{ fontSize: '20px' }}>
-                    {showJwtSecret ? 'visibility_off' : 'visibility'}
+                <button
+                  className="input-toggle-btn"
+                  onClick={() => setShowJwtSecret((v) => !v)}
+                >
+                  <span
+                    className="material-symbols-sharp"
+                    style={{ fontSize: "20px" }}
+                  >
+                    {showJwtSecret ? "visibility_off" : "visibility"}
                   </span>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* 2. AUDIENCE */}
+          {/* 2. CONTACTS */}
           <div className="neobrutal-card">
             <div className="section-title">
-              <span>Audience List</span>
-              <button className="neobrutal-btn lime" style={{ fontSize: '11px', padding: '6px 12px', borderWidth: '2px', boxShadow: '2px 2px 0 0 #000' }} onClick={fetchAudiences}>
+              <span>Recipient Contacts</span>
+              <button
+                className="neobrutal-btn lime"
+                style={{
+                  fontSize: "11px",
+                  padding: "6px 12px",
+                  borderWidth: "2px",
+                  boxShadow: "2px 2px 0 0 #000",
+                }}
+                onClick={fetchContacts}
+              >
                 Fetch Contacts
               </button>
             </div>
-
-            {audiences.length > 0 && (
-              <div className="form-group">
-                <label>Active Mailing List</label>
-                <select
-                  value={selectedAudience}
-                  onChange={e => { setSelectedAudience(e.target.value); fetchContacts(e.target.value); }}
-                >
-                  {audiences.map(a => (
-                    <option key={a.id} value={a.id}>{a.name} ({a.id})</option>
-                  ))}
-                </select>
-              </div>
-            )}
 
             <div className="contacts-table-container">
               <table className="contacts-table">
                 <thead>
                   <tr>
                     <th className="checkbox-cell">
-                      <input type="checkbox" checked={allChecked} onChange={e => toggleAll(e.target.checked)} />
+                      <input
+                        type="checkbox"
+                        checked={allChecked}
+                        onChange={(e) => toggleAll(e.target.checked)}
+                      />
                     </th>
                     <th>Recipient Email</th>
                     <th>Status</th>
@@ -369,33 +444,61 @@ export default function CampaignManager() {
                 <tbody>
                   {contacts.length === 0 ? (
                     <tr>
-                      <td colSpan={3} style={{ textAlign: 'center', padding: '24px', color: 'var(--color-outline)' }}>
+                      <td
+                        colSpan={3}
+                        style={{
+                          textAlign: "center",
+                          padding: "24px",
+                          color: "var(--color-outline)",
+                        }}
+                      >
                         Click "Fetch Contacts" to load Resend subscribers
                       </td>
                     </tr>
-                  ) : contacts.map(c => (
-                    <tr key={c.id} className={c.unsubscribed ? 'suppressed' : ''}>
-                      <td className="checkbox-cell">
-                        <input
-                          type="checkbox"
-                          disabled={c.unsubscribed}
-                          checked={selectedContacts.has(c.email)}
-                          onChange={() => toggleContact(c.email, c.unsubscribed)}
-                        />
-                      </td>
-                      <td><strong>{c.email}</strong></td>
-                      <td>
-                        <span className={c.unsubscribed ? 'badge red' : 'badge lime'}>
-                          {c.unsubscribed ? 'Unsubscribed' : 'Active'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  ) : (
+                    contacts.map((c) => (
+                      <tr
+                        key={c.id}
+                        className={c.unsubscribed ? "suppressed" : ""}
+                      >
+                        <td className="checkbox-cell">
+                          <input
+                            type="checkbox"
+                            disabled={c.unsubscribed}
+                            checked={selectedContacts.has(c.email)}
+                            onChange={() =>
+                              toggleContact(c.email, c.unsubscribed)
+                            }
+                          />
+                        </td>
+                        <td>
+                          <strong>{c.email}</strong>
+                        </td>
+                        <td>
+                          <span
+                            className={
+                              c.unsubscribed ? "badge red" : "badge lime"
+                            }
+                          >
+                            {c.unsubscribed ? "Unsubscribed" : "Active"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
 
-            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-outline)', textAlign: 'right' }}>
+            <div
+              style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                textTransform: "uppercase",
+                color: "var(--color-outline)",
+                textAlign: "right",
+              }}
+            >
               Selected: {selectedContacts.size} / Total: {contacts.length}
             </div>
           </div>
@@ -411,17 +514,17 @@ export default function CampaignManager() {
               <button
                 className="neobrutal-btn lime"
                 onClick={startCampaign}
-                disabled={campaignStatus === 'running'}
+                disabled={campaignStatus === "running"}
               >
                 <span className="material-symbols-sharp">
-                  {campaignStatus === 'paused' ? 'play_arrow' : 'send'}
+                  {campaignStatus === "paused" ? "play_arrow" : "send"}
                 </span>
-                {campaignStatus === 'paused' ? 'Resume' : 'Send Campaign'}
+                {campaignStatus === "paused" ? "Resume" : "Send Campaign"}
               </button>
               <button
                 className="neobrutal-btn secondary"
                 onClick={pauseCampaign}
-                disabled={campaignStatus !== 'running'}
+                disabled={campaignStatus !== "running"}
               >
                 <span className="material-symbols-sharp">pause</span> Pause
               </button>
@@ -430,32 +533,50 @@ export default function CampaignManager() {
             <button
               className="neobrutal-btn danger"
               onClick={cancelCampaign}
-              style={{ width: '100%', marginTop: '12px' }}
-              disabled={campaignStatus !== 'running' && campaignStatus !== 'paused'}
+              style={{ width: "100%", marginTop: "12px" }}
+              disabled={
+                campaignStatus !== "running" && campaignStatus !== "paused"
+              }
             >
-              <span className="material-symbols-sharp">stop</span> Terminate Campaign
+              <span className="material-symbols-sharp">stop</span> Terminate
+              Campaign
             </button>
 
             <div className="progress-bar-wrapper">
-              <div className="progress-bar-fill" style={{ width: `${progress}%` }} />
+              <div
+                className="progress-bar-fill"
+                style={{ width: `${progress}%` }}
+              />
               <div className="progress-text">{progress}% Completed</div>
             </div>
 
             <div className="stats-summary">
-              <div className="stat-box total">Total<span>{campaignStats.total}</span></div>
-              <div className="stat-box pending">Queue<span>{Math.max(0, campaignStats.total - campaignStats.current)}</span></div>
-              <div className="stat-box sent">Sent<span>{campaignStats.sent}</span></div>
-              <div className="stat-box failed">Failed<span>{campaignStats.failed}</span></div>
+              <div className="stat-box total">
+                Total<span>{campaignStats.total}</span>
+              </div>
+              <div className="stat-box pending">
+                Queue
+                <span>
+                  {Math.max(0, campaignStats.total - campaignStats.current)}
+                </span>
+              </div>
+              <div className="stat-box sent">
+                Sent<span>{campaignStats.sent}</span>
+              </div>
+              <div className="stat-box failed">
+                Failed<span>{campaignStats.failed}</span>
+              </div>
             </div>
 
             <div className="terminal-container">
               {logs.map((l, i) => (
-                <div key={i} className={`terminal-line ${l.type}`}>{l.text}</div>
+                <div key={i} className={`terminal-line ${l.type}`}>
+                  {l.text}
+                </div>
               ))}
               <div ref={logsEndRef} />
             </div>
           </div>
-
         </div>
 
         {/* ── RIGHT PANEL ── */}
@@ -471,7 +592,7 @@ export default function CampaignManager() {
             <input
               type="text"
               value={emailSubject}
-              onChange={e => saveSubject(e.target.value)}
+              onChange={(e) => saveSubject(e.target.value)}
               placeholder="Your email subject..."
             />
           </div>
@@ -480,15 +601,39 @@ export default function CampaignManager() {
           <div className="form-group">
             <label>Select Template</label>
             {templates.length === 0 ? (
-              <p style={{ fontSize: '13px', color: 'var(--color-outline)', padding: '8px 0' }}>
-                No templates found. Add HTML files to the <code style={{ fontFamily: 'Fira Code, monospace', fontSize: '12px' }}>templates/</code> folder (e.g. <code style={{ fontFamily: 'Fira Code, monospace', fontSize: '12px' }}>1-my-email.html</code>).
+              <p
+                style={{
+                  fontSize: "13px",
+                  color: "var(--color-outline)",
+                  padding: "8px 0",
+                }}
+              >
+                No templates found. Add HTML files to the{" "}
+                <code
+                  style={{
+                    fontFamily: "Fira Code, monospace",
+                    fontSize: "12px",
+                  }}
+                >
+                  templates/
+                </code>{" "}
+                folder (e.g.{" "}
+                <code
+                  style={{
+                    fontFamily: "Fira Code, monospace",
+                    fontSize: "12px",
+                  }}
+                >
+                  1-my-email.html
+                </code>
+                ).
               </p>
             ) : (
               <div className="template-grid">
-                {templates.map(t => (
+                {templates.map((t) => (
                   <button
                     key={t.id}
-                    className={`template-btn${selectedTemplate === t.id ? ' selected' : ''}`}
+                    className={`template-btn${selectedTemplate === t.id ? " selected" : ""}`}
                     onClick={() => loadTemplate(t.id)}
                   >
                     <span className="tpl-num">{t.id}</span>
@@ -502,31 +647,55 @@ export default function CampaignManager() {
           {/* View Mode Buttons */}
           <div className="mode-btns">
             <button
-              className={`neobrutal-btn${viewMode === 'preview' ? ' active-mode' : ' secondary'}`}
-              style={{ padding: '10px 20px', fontSize: '13px' }}
-              onClick={() => setViewMode('preview')}
+              className={`neobrutal-btn${viewMode === "preview" ? " active-mode" : " secondary"}`}
+              style={{ padding: "10px 20px", fontSize: "13px" }}
+              onClick={() => setViewMode("preview")}
               disabled={!htmlContent}
             >
-              <span className="material-symbols-sharp" style={{ fontSize: '18px' }}>visibility</span>
+              <span
+                className="material-symbols-sharp"
+                style={{ fontSize: "18px" }}
+              >
+                visibility
+              </span>
               Preview
             </button>
             <button
-              className={`neobrutal-btn${viewMode === 'html' ? ' active-mode' : ' secondary'}`}
-              style={{ padding: '10px 20px', fontSize: '13px' }}
-              onClick={() => setViewMode('html')}
+              className={`neobrutal-btn${viewMode === "html" ? " active-mode" : " secondary"}`}
+              style={{ padding: "10px 20px", fontSize: "13px" }}
+              onClick={() => setViewMode("html")}
               disabled={!htmlContent}
             >
-              <span className="material-symbols-sharp" style={{ fontSize: '18px' }}>code</span>
+              <span
+                className="material-symbols-sharp"
+                style={{ fontSize: "18px" }}
+              >
+                code
+              </span>
               HTML
             </button>
           </div>
 
           {/* Preview / HTML Editor */}
           {!htmlContent ? (
-            <div style={{ border: 'var(--border-thick)', minHeight: '560px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f9f9f9', color: 'var(--color-outline)', fontSize: '14px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div
+              style={{
+                border: "var(--border-thick)",
+                minHeight: "560px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "#f9f9f9",
+                color: "var(--color-outline)",
+                fontSize: "14px",
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+              }}
+            >
               ← Select a template to begin
             </div>
-          ) : viewMode === 'preview' ? (
+          ) : viewMode === "preview" ? (
             <div className="preview-frame-wrapper">
               <iframe
                 ref={iframeRef}
@@ -537,16 +706,18 @@ export default function CampaignManager() {
           ) : (
             <div className="html-editor-container">
               <div className="html-editor-line-numbers" ref={lineNumbersRef}>
-                {htmlContent.split('\n').map((_, i) => (
-                  <div key={i} className="line-number">{i + 1}</div>
+                {htmlContent.split("\n").map((_, i) => (
+                  <div key={i} className="line-number">
+                    {i + 1}
+                  </div>
                 ))}
               </div>
               <textarea
                 ref={htmlEditorRef}
                 className="html-editor"
                 value={htmlContent}
-                onChange={e => setHtmlContent(e.target.value)}
-                onScroll={e => {
+                onChange={(e) => setHtmlContent(e.target.value)}
+                onScroll={(e) => {
                   if (lineNumbersRef.current) {
                     lineNumbersRef.current.scrollTop = e.target.scrollTop;
                   }
@@ -557,13 +728,27 @@ export default function CampaignManager() {
           )}
 
           {htmlContent && (
-            <p style={{ marginTop: '10px', fontSize: '11px', color: 'var(--color-outline)', fontWeight: 600 }}>
-              💡 Edit files in <code style={{ fontFamily: 'Fira Code, monospace' }}>templates/</code> with your code editor and reload, or edit inline above in HTML mode.
-              Use <code style={{ fontFamily: 'Fira Code, monospace' }}>{`{{UNSUBSCRIBE_URL}}`}</code> as a placeholder — it gets replaced per-recipient at send time.
+            <p
+              style={{
+                marginTop: "10px",
+                fontSize: "11px",
+                color: "var(--color-outline)",
+                fontWeight: 600,
+              }}
+            >
+              💡 Edit files in{" "}
+              <code style={{ fontFamily: "Fira Code, monospace" }}>
+                templates/
+              </code>{" "}
+              with your code editor and reload, or edit inline above in HTML
+              mode. Use{" "}
+              <code
+                style={{ fontFamily: "Fira Code, monospace" }}
+              >{`{{UNSUBSCRIBE_URL}}`}</code>{" "}
+              as a placeholder — it gets replaced per-recipient at send time.
             </p>
           )}
         </div>
-
       </div>
     </div>
   );
