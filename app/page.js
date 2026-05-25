@@ -750,6 +750,13 @@ export default function CampaignManager() {
           )}
         </div>
       </div>
+
+      <footer>
+        Made with ❤️ by{" "}
+        <a href="https://shimpi.dev" target="_blank" rel="noopener noreferrer">
+          Sahas
+        </a>
+      </footer>
     </div>
   );
 }
